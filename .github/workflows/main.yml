@@ -38,14 +38,16 @@ jobs:
 
       - name: Build firmware (skip USB flash)
         run: |
-          scripts/deploy.sh barista || true
+          PORT=/dev/ttyUSB0 scripts/deploy.sh barista || true
 
       - name: Collect .bin files
         run: |
           mkdir -p dist_bins
-          find . ~/.cache/arduino -name "*.bin" -exec cp {} dist_bins/ \; 2>/dev/null || true
-          ls -la dist_bins/
-          test -n "$(ls -A dist_bins/)"
+          find /tmp ~/.cache/arduino . -name "*.bin" -exec cp -u {} dist_bins/ \; 2>/dev/null || true
+          ls -lh dist_bins/
+          COUNT=$(ls -1 dist_bins/*.bin | wc -l)
+          echo "Tong so file .bin: $COUNT"
+          test "$COUNT" -gt 1
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
