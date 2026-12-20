@@ -36,6 +36,10 @@ jobs:
           chmod +x scripts/fetch_model.sh scripts/deploy.sh
           scripts/fetch_model.sh barista
 
+      - name: Fix GCC -Werror=comment bug in host_verify
+        run: |
+          sed -i '12s/\\$//' runtime/host_verify/tokenizer_conformance.c || true
+
       - name: Build firmware (skip USB flash)
         run: |
           PORT=/dev/ttyUSB0 scripts/deploy.sh barista || true
