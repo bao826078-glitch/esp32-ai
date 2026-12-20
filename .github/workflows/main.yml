@@ -1,0 +1,50 @@
+name: Build ESP32-AI Barista
+
+on:
+  workflow_dispatch: # Cho phép bấm nút chạy thủ công
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        run: |
+          curl -fsSL https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install arduino-cli and ESP32 core
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$PWD/bin" >> $GITHUB_PATH
+          ./bin/arduino-cli config init
+          ./bin/arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          ./bin/arduino-cli core update-index
+          ./bin/arduino-cli core install esp32:esp32
+
+      - name: Fetch Barista model
+        run: |
+          chmod +x scripts/fetch_model.sh scripts/deploy.sh
+          scripts/fetch_model.sh barista
+
+      - name: Build firmware (skip USB flash)
+        run: |
+          # Chạy deploy.sh nhưng bỏ qua lỗi ở bước cuối khi không có cổng USB vật lý
+          scripts/deploy.sh barista || true
+
+      - name: Collect .bin files
+        run: |
+          mkdir -p dist_bins
+          find . ~/.cache/arduino -name "*.bin" -exec cp {} dist_bins/ \; 2>/dev/null || true
+          ls -la dist_bins/
+          # Báo lỗi rõ ràng nếu không có file .bin nào được tạo ra
+          test -n "$(ls -A dist_bins/)"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: barista-esp32s3-bins
+          path: dist_bins/
