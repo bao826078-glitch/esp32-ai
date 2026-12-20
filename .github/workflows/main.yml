@@ -1,7 +1,7 @@
 name: Build ESP32-AI Barista
 
 on:
-  workflow_dispatch: # Cho phép bấm nút chạy thủ công
+  workflow_dispatch:
 
 jobs:
   build:
@@ -15,6 +15,12 @@ jobs:
         run: |
           curl -fsSL https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install Hugging Face CLI (hf)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv tool install huggingface_hub
+          which hf && hf --help >/dev/null
 
       - name: Install arduino-cli and ESP32 core
         run: |
@@ -32,7 +38,6 @@ jobs:
 
       - name: Build firmware (skip USB flash)
         run: |
-          # Chạy deploy.sh nhưng bỏ qua lỗi ở bước cuối khi không có cổng USB vật lý
           scripts/deploy.sh barista || true
 
       - name: Collect .bin files
@@ -40,7 +45,6 @@ jobs:
           mkdir -p dist_bins
           find . ~/.cache/arduino -name "*.bin" -exec cp {} dist_bins/ \; 2>/dev/null || true
           ls -la dist_bins/
-          # Báo lỗi rõ ràng nếu không có file .bin nào được tạo ra
           test -n "$(ls -A dist_bins/)"
 
       - name: Upload firmware artifact
